@@ -8,4 +8,6 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+// NOC Monitoring Job & Attendance Sync
+Schedule::command('noc:monitor')->everyMinute();
 Schedule::command('sync:attendance')->everyMinute();
