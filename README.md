@@ -1,6 +1,6 @@
 # Monitoring Jaringan MikroTik & Absensi WiFi
 
-Aplikasi web untuk memantau beberapa router MikroTik dari satu dashboard, sekaligus mencatat absensi pegawai dari login WiFi Hotspot. Dibuat dengan **Laravel 13, PHP 8.3+, dan Tailwind CSS**.
+Aplikasi web untuk memantau beberapa router MikroTik dari satu dashboard, sekaligus mencatat absensi pegawai dari login WiFi Hotspot. Dibuat dengan **Laravel 13, PHP 8.4.1+, dan Tailwind CSS**.
 
 Proyek ini berawal dari sistem absensi WiFi, lalu berkembang menjadi dashboard NOC (*Network Operations Center*).
 
@@ -48,7 +48,7 @@ Admin Dashboard ◄── Database (Absensi & Pegawai) ◄── Laravel Mikroti
 
 ## 🛠️ 2. Persyaratan Sistem (Requirements)
 
-- **PHP**: 8.3+ (Dukungan PHP 8.5 tested OK)
+- **PHP**: 8.4.1+ (Dukungan PHP 8.5 tested OK)
 - **Composer**: v2.x
 - **Database**: MySQL 8.0+ / MariaDB 10.4+ / SQLite
 - **Web Server**: Nginx / Apache / OpenLiteSpeed
