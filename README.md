@@ -1,10 +1,34 @@
-# Sistem Absensi Berbasis WiFi Terintegrasi MikroTik RouterOS API
+# Monitoring Jaringan MikroTik & Absensi WiFi
 
-Aplikasi web manajemen dan absensi otomatis untuk karyawan/pegawai berdasarkan koneksi & login ke jaringan WiFi Hotspot Router MikroTik. Built with **Laravel 12, PHP 8.3+, & Tailwind CSS**.
+Aplikasi web untuk memantau beberapa router MikroTik dari satu dashboard, sekaligus mencatat absensi pegawai dari login WiFi Hotspot. Dibuat dengan **Laravel 13, PHP 8.3+, dan Tailwind CSS**.
+
+Proyek ini berawal dari sistem absensi WiFi, lalu berkembang menjadi dashboard NOC (*Network Operations Center*).
+
+### Bagian monitoring
+
+| Menu | Isi |
+| :--- | :--- |
+| Dashboard | Ringkasan kondisi semua router |
+| Devices | Data router, tes koneksi, CPU, memori, dan disk |
+| Interfaces & Traffic | Status port dan pemakaian bandwidth |
+| Internet | Ping, latency, dan packet loss |
+| Topology | Peta hubungan perangkat |
+| Alerts & Incidents | Aturan peringatan dan pencatatan gangguan |
+| Security | Deteksi login gagal berulang dan lonjakan paket yang ditolak firewall |
+| Configuration & Backups | Template konfigurasi, perbandingan perubahan, dan backup |
+| Discovery | Mencari router di rentang IP lewat port API |
+| AI Assistant | Diagnosis berbasis aturan dari data router, tanpa layanan AI dari luar |
+| Reports, Users, Audit Logs, Settings | Ekspor CSV/PDF, akun, catatan aktivitas, dan pengaturan |
+
+### Yang masih perlu dikerjakan
+
+- Endpoint di `/api` belum memakai autentikasi. Jalankan hanya di jaringan internal sampai ini ditambahkan.
+- Peran pengguna (Super Admin, Admin, Operator, Viewer) sudah ada di database, tetapi belum dipasang di route.
+- Beberapa halaman absensi lama memakai route yang belum terdaftar: input dan ekspor absensi, laporan, impor pegawai, serta simpan pengaturan MikroTik.
 
 ---
 
-## 📌 1. Konsep & Arsitektur Sistem
+## 📌 1. Alur Absensi WiFi
 
 ```
 Pegawai / User ──► Connect & Login WiFi Hotspot ──► Router MikroTik (/ip/hotspot/active)
@@ -36,8 +60,8 @@ Admin Dashboard ◄── Database (Absensi & Pegawai) ◄── Laravel Mikroti
 
 ### A. Clone / Download Repository
 ```bash
-cd /path/to/workspace
-cd "api mikrotik (nyoba)"
+git clone https://github.com/ibraiiian/Mikrotik-Api.git
+cd Mikrotik-Api
 ```
 
 ### B. Install Dependensi Composer
@@ -120,11 +144,20 @@ php artisan migrate:fresh --seed
 
 ## ⏰ 6. Menjalankan Scheduler Sinkronisasi Otomatis
 
-Aplikasi menggunakan Laravel Scheduler yang terdaftar pada `routes/console.php` untuk mengeksekusi command `sync:attendance` setiap **1 menit**.
+Aplikasi menggunakan Laravel Scheduler yang terdaftar pada `routes/console.php` untuk menjalankan dua perintah setiap **1 menit**:
+
+- `sync:attendance` untuk mencatat absensi dari Hotspot.
+- `noc:monitor` untuk memantau semua router. Perintah ini memasukkan pekerjaan ke antrean, jadi queue worker harus ikut menyala.
+
+### Menjalankan Queue Worker:
+```bash
+php artisan queue:work
+```
 
 ### Menjalankan Manual via CLI:
 ```bash
 php artisan sync:attendance
+php artisan noc:monitor
 ```
 
 ### Menjalankan Scheduler Lokal (Development):
@@ -143,19 +176,23 @@ Tambahkan entri berikut pada crontab server (`crontab -e`):
 ## 🧪 7. Testing Koneksi MikroTik
 
 1. Login ke Dashboard Admin.
-2. Buka menu **Router MikroTik** (`/mikrotik`).
+2. Buka menu **Devices** (`/devices`) dan tambahkan router.
 3. Masukkan IP Router, Port (8728), Username (`api_absensi`), dan Password.
-4. Klik tombol **`[ TEST CONNECTION ]`**.
-5. Jika sukses, akan muncul pesan **"Connected to MikroTik"**. Jika gagal, sistem menampilkan rincian pesan kesalahan dan menyimpan log di database.
+4. Jalankan tes koneksi dari halaman perangkat itu.
 
 ---
 
 ## 📡 8. REST API Endpoints
 
-Aplikasi menyediakan REST API JSON untuk integrasi sistem pihak ketiga:
+Aplikasi menyediakan REST API JSON. Endpoint ini **belum memakai autentikasi**, jadi jangan dibuka ke internet.
 
 | Method | Endpoint | Deskripsi |
 | :--- | :--- | :--- |
+| `GET` | `/api/devices` | Daftar router |
+| `GET` | `/api/devices/{id}/health` | Kondisi satu router |
+| `POST` | `/api/devices/{id}/poll` | Ambil data router sekarang juga |
+| `GET` | `/api/alerts` | Daftar peringatan |
+| `GET` | `/api/incidents` | Daftar gangguan |
 | `GET` | `/api/attendance` | Mengambil seluruh data absensi (Filter `tanggal`, `status`) |
 | `GET` | `/api/attendance/today` | Mengambil statistik & rekap absensi hari ini |
 | `GET` | `/api/monitoring` | Mengambil daftar user aktif di Hotspot MikroTik saat ini |
@@ -164,7 +201,9 @@ Aplikasi menyediakan REST API JSON untuk integrasi sistem pihak ketiga:
 
 ---
 
-## 📋 9. Fitur & Struktur Menu Dashboard
+## 📋 9. Rancangan Modul Absensi
+
+Daftar ini adalah rancangan modul absensi. Sebagian belum tersambung, lihat "Yang masih perlu dikerjakan" di atas.
 
 - **Dashboard**: Statistik ringkasan (Total Pegawai, Hadir Hari Ini, Belum Hadir, Online WiFi, Sudah Pulang, Terlambat, Grafik 7 Hari, Recent Absensi, Status Router).
 - **Manajemen Pegawai**: CRUD Pegawai (NIP, Nama, Username Hotspot, MAC, Foto, Divisi), Filter, Import CSV.
@@ -183,7 +222,7 @@ Aplikasi menyediakan REST API JSON untuk integrasi sistem pihak ketiga:
 - Rate Limiting login (`throttle:5 attempts`)
 - Input validation & Escaping XSS (`{{ }}`)
 - Secure session management
-- Kredensial MikroTik disimpan dalam database/`.env` dan disembunyikan dari UI.
+- Password router di menu Devices dienkripsi sebelum disimpan ke database
 
 ---
 
